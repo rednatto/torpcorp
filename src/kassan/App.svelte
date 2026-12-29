@@ -5,6 +5,7 @@
   import { arMedData } from '../core/berakna.ts';
   import type { Fil } from '../core/zip.ts';
   import { minns, spara, sokvagar } from './databas.ts';
+  import Avgiftsdialog from './Avgiftsdialog.svelte';
   import Importdialog from './Importdialog.svelte';
   import InbetalningDialog from './InbetalningDialog.svelte';
   import { sorteraInslapp, type Inkommen } from './inslapp.ts';
@@ -34,6 +35,7 @@
   let ko = $state.raw<Inkommen[]>([]);
   let forslag = $state.raw<Importforslag | null>(null);
   let oppen = $state.raw<{ typ: Post['typ']; post: Post | null; inkommen: Inkommen | null; manuell?: boolean; nyckel: number } | null>(null);
+  let avgifter = $state(false);
   let nyckel = 0;
   let drar = $state(false);
   let filval: HTMLInputElement;
@@ -119,7 +121,7 @@
       return;
     }
     ko = [...ko, ...inslapp.inkomna];
-    if (!oppen) nasta();
+    if (!oppen && !avgifter) nasta();
   }
 
   function nasta() {
@@ -158,7 +160,7 @@
   }
 
   function fore(e: BeforeUnloadEvent) {
-    if (kassa?.osparat || oppen) e.preventDefault();
+    if (kassa?.osparat || oppen || avgifter) e.preventDefault();
   }
 </script>
 
@@ -234,7 +236,7 @@
     {#each kassa.anmarkningar as rad (rad)}<p class="varning">{rad}</p>{/each}
 
     {#if vy === 'poster'}
-      <Postvy {kassa} bind:ar {alternativ} {oppna} valjFiler={() => filval.click()} />
+      <Postvy {kassa} bind:ar {alternativ} {oppna} oppnaAvgifter={() => (avgifter = true)} valjFiler={() => filval.click()} />
     {:else if vy === 'planering'}
       <Planeringsvy {kassa} {alternativ} />
     {:else if vy === 'rapport'}
@@ -294,6 +296,16 @@
       <IntaktDialog {kassa} post={oppen.post?.typ === 'intakt' ? oppen.post : null} stang={nasta} />
     {/if}
   {/key}
+{/if}
+
+{#if kassa && avgifter}
+  <Avgiftsdialog
+    {kassa}
+    stang={() => {
+      avgifter = false;
+      nasta();
+    }}
+  />
 {/if}
 
 {#if forslag}

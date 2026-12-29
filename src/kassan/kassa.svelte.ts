@@ -130,6 +130,14 @@ export class Kassa {
     });
   }
 
+  /** New posts without bills, saved together. */
+  sparaPoster(nya: Post[]): Promise<void> {
+    return this.#andra((data) => ({
+      data: { ...data, poster: [...data.poster, ...nya] },
+      skriv: new Map(nya.map((p) => [postfil(p.id), fil(tillJson(p))])),
+    }));
+  }
+
   raderaPost(id: string): Promise<void> {
     return this.#andra((data) => {
       const poster = data.poster.filter((p) => p.id !== id);

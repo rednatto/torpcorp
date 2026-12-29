@@ -57,6 +57,11 @@ summary and the same data as JSON.
 - The same bill imported twice is detected by file hash.
 - A Content-Security-Policy with `connect-src 'self'` stops the page from sending data elsewhere.
 
+**Månadens avgifter.** Lists everyone the plan expects something from in a month, members first and
+then bruksavgift per family, each with a checkbox and the planned amount. The accountant checks
+those who have paid, changes amounts that differ, and saves them all at once as ordinary payments.
+Nothing is checked beforehand, and "check all" skips those who have nothing left to pay. What is already registered in the month is shown.
+
 **Bill dialog.** Shows the bill on the left (PDF.js) and the form on the right:
 
 - supplier and/or what it is for (at least one), date paid, total, and period (month, quarter, year,

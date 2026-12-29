@@ -6,11 +6,12 @@
   import { SLAG } from '../rapport/sammanhang.ts';
   import type { Kassa } from './kassa.svelte.ts';
 
-  let { kassa, ar = $bindable(), alternativ, oppna, valjFiler }: {
+  let { kassa, ar = $bindable(), alternativ, oppna, oppnaAvgifter, valjFiler }: {
     kassa: Kassa;
     ar: number;
     alternativ: number[];
     oppna: (typ: Post['typ'], post?: Post) => void;
+    oppnaAvgifter: () => void;
     valjFiler: () => void;
   } = $props();
 
@@ -28,6 +29,7 @@
 <div class="rad">
   <label>År <select bind:value={ar}>{#each alternativ as a (a)}<option value={a}>{a}</option>{/each}</select></label>
   <button class="huvud" onclick={() => oppna('kostnad')}>Ny kostnad</button>
+  <button onclick={oppnaAvgifter}>Månadens avgifter</button>
   <button onclick={() => oppna('inbetalning')}>Ny inbetalning</button>
   <button onclick={() => oppna('intakt')}>Ny intäkt</button>
   <button onclick={valjFiler}>Lägg till filer</button>
