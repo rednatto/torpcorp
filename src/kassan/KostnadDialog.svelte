@@ -263,7 +263,7 @@
     </div>
 
     {#if flera}
-      <fieldset>
+      <fieldset class="rader">
         <legend>Rader</legend>
         <div class="rad">
           {#if f.momslage === 'summa'}{@render beloppsfalt('Moms för alla rader, kr', 'momssumma', () => f.momssumma, (v) => (f.momssumma = v))}{/if}
@@ -344,7 +344,11 @@
   [tabindex='-1']:focus { outline: none; }
   .vaxer { flex: 1 1 14rem; }
   .period { align-self: center; padding-top: 1.4rem; white-space: nowrap; }
-  .kugge summary { font-size: 1.3rem; list-style: none; padding: .3rem; }
+  .rader { position: relative; }
+  .kugge { position: absolute; top: -.25rem; right: .75rem; z-index: 1; }
+  .kugge summary { font-size: 1.3rem; line-height: 1; list-style: none; padding: .3rem; background: var(--bg); }
+  .kugge summary::-webkit-details-marker { display: none; }
+  .kugge > div { position: absolute; top: 100%; right: 0; width: max-content; max-width: 80vw; padding: .75rem; background: var(--yta); border: 1px solid var(--linje); border-radius: .5rem; box-shadow: 0 4px 12px rgb(0 0 0 / .15); }
   .kostnadsrad { border-top: 1px solid var(--linje); margin-top: .75rem; padding: .75rem 0; }
   .kostnadsrad .rad { margin-bottom: .5rem; }
   .differens strong { color: var(--varning); font-variant-numeric: tabular-nums; }

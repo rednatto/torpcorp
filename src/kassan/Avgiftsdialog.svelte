@@ -22,6 +22,15 @@
   const summa = $derived(valda.reduce((s, r) => s + (tolkaBelopp(r.belopp) ?? 0), 0));
   const oppna = $derived(rader.filter((r) => !r.klar));
   const alla = $derived(oppna.length > 0 && oppna.every((r) => r.vald));
+  const etikettAlla = $derived(valda.length ? 'Avmarkera alla' : 'Markera alla som har kvar att betala');
+
+  /** Clears when anything is checked, or else checks everyone with something left to pay. */
+  function vaxlaAlla(ruta: HTMLInputElement) {
+    const markera = !valda.length;
+    for (const r of rader) r.vald = markera && !r.klar;
+    // The browser has already flipped the box, which is wrong when only some rows were checked.
+    ruta.checked = markera;
+  }
 
   function byt(steg: number) {
     if (valda.length && !confirm('Byta månad utan att spara det som är ikryssat?')) return;
@@ -50,7 +59,10 @@
       <table>
         <thead>
           <tr>
-            <th><input type="checkbox" aria-label="Markera alla som har kvar att betala" title="Markera alla som har kvar att betala" disabled={!oppna.length} checked={alla} onchange={(e) => { for (const r of oppna) r.vald = e.currentTarget.checked; }} /></th>
+            <th><input
+              type="checkbox" aria-label={etikettAlla} title={etikettAlla} disabled={!oppna.length && !valda.length}
+              checked={alla} indeterminate={valda.length > 0 && !alla} onchange={(e) => vaxlaAlla(e.currentTarget)}
+            /></th>
             <th>Vem</th><th class="n">Betalt, kr</th><th class="n">Redan registrerat</th><th class="n">Kvar till och med månaden</th>
           </tr>
         </thead>
