@@ -96,5 +96,5 @@ ${hjalprad('Insatser', 'Tas inte upp på de lästa sidorna', 'Skattefria, bundet
 <li>hur fastighetsavgiften redovisas</li>
 </ul>
 <h3>Källor, lästa 2026-12-29</h3>
-<ol>${KALLOR.map(([namn, adress]) => html`<li><a href="${adress}" rel="noreferrer">${namn}</a></li>`)}</ol>`;
+<ol>${KALLOR.map(([namn, adress]) => html`<li><a href="${adress}" target="_blank" rel="noreferrer">${namn}</a></li>`)}</ol>`;
 }

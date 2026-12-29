@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+// Zod otherwise tries `new Function`, which the pages' Content-Security-Policy blocks.
+z.config({ jitless: true });
+
 /** Amounts are integer öre. */
 export const Ore = z.int();
 export type Ore = z.infer<typeof Ore>;
