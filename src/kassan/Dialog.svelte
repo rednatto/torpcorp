@@ -5,7 +5,10 @@
   let dialog: HTMLDialogElement;
   let andrad = false;
 
-  onMount(() => dialog.showModal());
+  onMount(() => {
+    dialog.showModal();
+    dialog.querySelector<HTMLElement>('input, select')?.focus();
+  });
 
   function avbryt(e: Event) {
     e.preventDefault();

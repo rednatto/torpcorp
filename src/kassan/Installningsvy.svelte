@@ -4,7 +4,7 @@
   import { formateraOre } from '../core/format.ts';
   import { beskrivFel } from '../core/mapp.ts';
   import { Installningar, type Post } from '../core/schema.ts';
-  import { ledigtId, slug } from './id.ts';
+  import { ledigtId, slug } from '../core/id.ts';
   import type { Kassa } from './kassa.svelte.ts';
 
   let { kassa }: { kassa: Kassa } = $props();

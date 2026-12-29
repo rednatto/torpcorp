@@ -5,7 +5,7 @@
   import { Intakt } from '../core/schema.ts';
   import { KOPPLING } from '../rapport/sammanhang.ts';
   import Dialog from './Dialog.svelte';
-  import { ledigtId, slug } from './id.ts';
+  import { ledigtId, slug } from '../core/id.ts';
   import type { Kassa } from './kassa.svelte.ts';
   import Knapprad from './Knapprad.svelte';
 

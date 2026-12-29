@@ -47,7 +47,7 @@ export default defineConfig({
   build: {
     outDir: '../dist',
     emptyOutDir: true,
-    rolldownOptions: { input: { kassan: 'src/kassan/index.html' } },
+    rolldownOptions: { input: { kassan: 'src/kassan/index.html', kvitto: 'src/kvitto/index.html' } },
   },
   test: { include: ['**/*.test.ts'] },
 });

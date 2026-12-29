@@ -8,7 +8,7 @@ import type { Data, Datum, Installningar, Kostnad, Manad, Post, Underlag } from 
 import { STANDARDKATEGORIER } from '../core/standardkategorier.ts';
 import { packa, type Fil, type Filer } from '../core/zip.ts';
 import { resultatfiler } from '../rapport/filer.ts';
-import { slug } from './id.ts';
+import { slug } from '../core/id.ts';
 import type { NyttUnderlag } from './inslapp.ts';
 import { arDatafil, type Lagring } from './lagring.ts';
 import type { Webblagring } from './webblagring.ts';

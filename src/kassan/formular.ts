@@ -13,7 +13,7 @@ import {
   type Skattekoppling,
   type Underlag,
 } from '../core/schema.ts';
-import { ledigtId, slug } from './id.ts';
+import { ledigtId, slug } from '../core/id.ts';
 import { enDag, periodRunt, periodtypFor, type Periodtyp } from './period.ts';
 
 export type Radformular = {

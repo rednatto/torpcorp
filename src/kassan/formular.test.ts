@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { del, installningar, kostnad, kr, sopfakturan } from '../core/fixturer.ts';
 import type { Data } from '../core/schema.ts';
 import { forifyll, formularFranKostnad, formularFranKvitto, nyRad, tolkaFormular, tomtFormular, type Kostnadsformular } from './formular.ts';
-import { ledigtId, slug } from './id.ts';
+import { ledigtId, slug } from '../core/id.ts';
 import { periodRunt, periodtypFor } from './period.ts';
 
 const inst = installningar({ bruksavgifter: ['a', 'b'].map((familj) => ({ familj, manadsbelopp: 1, from: '2026-01' })) });
