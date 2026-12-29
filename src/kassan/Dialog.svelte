@@ -20,4 +20,5 @@
 
 <style>
   .bred { width: calc(100vw - 2rem); max-width: 90rem; }
+  .bred[open] { display: flex; flex-direction: column; }
 </style>

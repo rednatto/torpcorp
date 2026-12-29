@@ -1,17 +1,19 @@
 <script lang="ts">
   import { formateraKr, formateraOre } from '../core/format.ts';
   import { momsAvviker } from '../core/kontroll.ts';
-  import type { Kostnad } from '../core/schema.ts';
+  import { tick } from 'svelte';
+  import type { Kostnad, Ore } from '../core/schema.ts';
   import { KOPPLING } from '../rapport/sammanhang.ts';
   import Dialog from './Dialog.svelte';
   import {
-    forifyll, formularFranKostnad, formularFranKvitto, kostnadsId, nyRad, OKAND, tolkaFormular, tomtFormular,
+    forifyll, formularFranKostnad, formularFranKvitto, fyllFalt, kostnadsId, nyRad, OKAND, tolkaFormular, tomtFormular,
+    type Falt,
   } from './formular.ts';
   import type { Inkommen, NyttUnderlag } from './inslapp.ts';
   import { laggTillSumma, type Kassa } from './kassa.svelte.ts';
   import Knapprad from './Knapprad.svelte';
   import { periodRunt } from './period.ts';
-  import { mimetyp } from './webblasare.ts';
+  import Underlagsvisare from './Underlagsvisare.svelte';
 
   let { kassa, post, inkommen, kvar, stang }: {
     kassa: Kassa;
@@ -55,14 +57,32 @@
     const lasta = await Promise.all(
       [...filer].map(async (fil) => laggTillSumma(fil.name, new Uint8Array(await fil.arrayBuffer()))),
     );
-    nya = [...nya, ...lasta];
+    const finns = new Set(underlag.map((u) => u.sha256));
+    nya = [...nya, ...lasta.filter((n) => !finns.has(n.sha256))];
   }
 
-  async function visa(namn: string, data: NyttUnderlag['data'] | null) {
-    if (!data) throw new Error(`${namn} saknas`);
-    const adress = URL.createObjectURL(new Blob([data], { type: mimetyp(namn) }));
-    window.open(adress, '_blank', 'noopener');
-    setTimeout(() => URL.revokeObjectURL(adress), 60_000);
+  /** The bill being shown: the chosen one, or else the first. */
+  let valt = $state.raw<string | null>(null);
+  const underlag = $derived([...nya.map((n) => ({ ...n, fil: n.namn })), ...sparade.map((u) => ({ ...u, data: null }))]);
+  const visat = $derived(underlag.find((u) => u.sha256 === valt) ?? underlag[0]);
+  const visatInnehall = $derived(visat && (visat.data ? Promise.resolve(visat.data) : kassa.underlag(visat.fil)));
+
+  /** The field that the next clicked amount goes to. It stays chosen when the focus moves to the bill. */
+  // svelte-ignore state_referenced_locally
+  let aktivt = $state<Falt | null>(post || inkommen?.kvitto ? null : 'total');
+  let formulardel: HTMLElement;
+
+  async function hamta(ore: Ore) {
+    if (!aktivt) return;
+    getSelection()?.removeAllRanges();
+    aktivt = fyllFalt(f, aktivt, ore);
+    await tick();
+    if (aktivt) formulardel.querySelector<HTMLInputElement>(`[data-falt="${aktivt}"]`)?.focus();
+  }
+
+  function taBort(summa: string) {
+    nya = nya.filter((n) => n.sha256 !== summa);
+    sparade = sparade.filter((u) => u.sha256 !== summa);
   }
 
   async function spara() {
@@ -86,12 +106,22 @@
     <p class="varning">Samma fil finns redan på {d.leverantor}, {d.datum}, {formateraKr(d.total)}.</p>
   {/each}
 
-  <div class="stapel">
+  <div class={{ delad: underlag.length > 0 }}>
+  {#if visat}
+    <section class="underlag" aria-label="Underlag">
+      {#key visat.sha256}
+        {#await visatInnehall then data}
+          {#if data}<Underlagsvisare namn={visat.fil} {data} valj={hamta} />{:else}<p class="varning">{visat.fil} saknas i mappen.</p>{/if}
+        {/await}
+      {/key}
+    </section>
+  {/if}
+  <div class="stapel" bind:this={formulardel}>
     <div class="rad">
       <label class="vaxer">Leverantör <input list="leverantorer" bind:value={f.leverantor} onchange={bytLeverantor} /></label>
       <datalist id="leverantorer">{#each leverantorer as l (l)}<option value={l}></option>{/each}</datalist>
       <label>Betald <input type="date" bind:value={f.datum} /></label>
-      <label>Total med moms, kr <input class="n" inputmode="decimal" bind:value={f.total} /></label>
+      <label>Total med moms, kr <input class={["n", { aktivt: aktivt === 'total' }]} data-falt="total" onfocus={() => (aktivt = 'total')} inputmode="decimal" bind:value={f.total} /></label>
     </div>
 
     <div class="rad">
@@ -126,14 +156,14 @@
           <select bind:value={f.momslage}><option value="summa">En summa för alla rader</option><option value="rad">Per rad</option></select>
         </label>
         {#if f.momslage === 'summa'}
-          <label>Momssumma, kr <input class="n" inputmode="decimal" bind:value={f.momssumma} /></label>
+          <label>Momssumma, kr <input class={["n", { aktivt: aktivt === 'momssumma' }]} data-falt="momssumma" onfocus={() => (aktivt = 'momssumma')} inputmode="decimal" bind:value={f.momssumma} /></label>
         {/if}
       </div>
       {#each f.rader as rad, i (i)}
         <div class="kostnadsrad" role="group" aria-label="Rad {i + 1}">
           <div class="rad">
-            <label>{f.inklMoms ? 'Belopp med moms' : 'Belopp före moms'} <input class="n" inputmode="decimal" bind:value={rad.belopp} /></label>
-            {#if f.momslage === 'rad'}<label>Moms <input class="n" inputmode="decimal" bind:value={rad.moms} /></label>{/if}
+            <label>{f.inklMoms ? 'Belopp med moms' : 'Belopp före moms'} <input class={["n", { aktivt: aktivt === `${i}.belopp` }]} data-falt="{i}.belopp" onfocus={() => (aktivt = `${i}.belopp`)} inputmode="decimal" bind:value={rad.belopp} /></label>
+            {#if f.momslage === 'rad'}<label>Moms <input class={["n", { aktivt: aktivt === `${i}.moms` }]} data-falt="{i}.moms" onfocus={() => (aktivt = `${i}.moms`)} inputmode="decimal" bind:value={rad.moms} /></label>{/if}
             <label>Kategori
               <select bind:value={rad.kategori}>
                 <option value="" disabled>Välj</option>
@@ -171,16 +201,11 @@
     <fieldset>
       <legend>Underlag</legend>
       <ul>
-        {#each sparade as u (u.fil)}
+        {#each underlag as u (u)}
           <li>
-            <button class="lank" onclick={async () => visa(u.fil, await kassa.underlag(u.fil))}>{u.fil}</button>
-            <button aria-label="Ta bort {u.fil}" onclick={() => (sparade = sparade.filter((x) => x !== u))}>Ta bort</button>
-          </li>
-        {/each}
-        {#each nya as n (n)}
-          <li>
-            <button class="lank" onclick={() => visa(n.namn, n.data)}>{n.namn}</button> <span class="svag">ny</span>
-            <button aria-label="Ta bort {n.namn}" onclick={() => (nya = nya.filter((x) => x !== n))}>Ta bort</button>
+            <button class="lank" aria-pressed={u.sha256 === visat?.sha256} onclick={() => (valt = u.sha256)}>{u.fil}</button>
+            {#if u.data}<span class="svag">ny</span>{/if}
+            <button aria-label="Ta bort {u.fil}" onclick={() => taBort(u.sha256)}>Ta bort</button>
           </li>
         {/each}
       </ul>
@@ -188,15 +213,21 @@
         <input type="file" multiple accept=".pdf,image/*,.heic,.heif" onchange={async (e) => { const falt = e.currentTarget; await laggTill(falt.files!); falt.value = ''; }} />
       </label>
     </fieldset>
-  </div>
 
   {#if !tolkning.kostnad}
     <ul class="svag" aria-label="Kvar att fylla i">{#each tolkning.fel as rad (rad)}<li>{rad}</li>{/each}</ul>
   {/if}
   <Knapprad {kassa} {post} {spara} {stang} sparbar={tolkning.kostnad !== null} />
+  </div>
+  </div>
 </Dialog>
 
 <style>
+  .delad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; flex: 1; min-height: 0; }
+  /* The bill and the form scroll separately, so the bill stays put when the next field gets focus. */
+  .delad > * { overflow-y: auto; scrollbar-gutter: stable; align-content: start; padding: .25rem; }
+  @media (max-width: 60rem) { .delad { grid-template-columns: minmax(0, 1fr); grid-template-rows: 45vh auto; } }
+  input.aktivt { background: var(--markering); outline: 2px solid var(--accent); }
   .vaxer { flex: 1 1 14rem; }
   .kostnadsrad { border-top: 1px solid var(--linje); margin-top: .75rem; padding: .75rem 0; }
   .kostnadsrad .rad + .rad { margin-top: .6rem; }

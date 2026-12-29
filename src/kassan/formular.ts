@@ -246,3 +246,23 @@ export function tolkaFormular(
 
 export const kostnadsId = (f: Kostnadsformular, poster: Data['poster']): string =>
   ledigtId(`${f.datum}-${slug(f.leverantor)}`, poster.map((p) => p.id));
+
+/** The amount fields, in the order they are filled when clicking amounts in a bill. */
+export type Falt = 'total' | 'momssumma' | `${number}.${'belopp' | 'moms'}`;
+
+export const beloppsfalt = (f: Kostnadsformular): Falt[] => [
+  'total',
+  ...f.rader.flatMap((_, i): Falt[] => (f.momslage === 'rad' ? [`${i}.belopp`, `${i}.moms`] : [`${i}.belopp`])),
+  ...(f.momslage === 'summa' ? (['momssumma'] as const) : []),
+];
+
+/** Writes an amount in a field and returns the next one, or null after the last. */
+export function fyllFalt(f: Kostnadsformular, falt: Falt, ore: Ore): Falt | null {
+  if (falt === 'total' || falt === 'momssumma') f[falt] = text(ore);
+  else {
+    const [rad, del] = falt.split('.') as [string, 'belopp' | 'moms'];
+    f.rader[Number(rad)]![del] = text(ore);
+  }
+  const alla = beloppsfalt(f);
+  return alla[alla.indexOf(falt) + 1] ?? null;
+}
