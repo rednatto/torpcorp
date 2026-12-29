@@ -76,7 +76,6 @@ function oversikt(s: Sammanhang): Html {
   const { lopande, tackning, kassa } = r;
   return html`
 <h2>Översikt</h2>
-${r.varningar.map((v) => html`<p class="varning">${v.text}${v.post && html` <a href="#post-${v.post}">${s.rubrik(s.post(v.post))}</a>`}</p>`)}
 <ul class="tal">
 <li>Löpande kostnader per år<strong>${h.summa('Löpande kostnader', lopande.total)}</strong><span class="svag">${formateraKr(Math.round(lopande.total.belopp / 12))} per månad i snitt</span></li>
 <li>Täckning av det som faller på alla<strong>${formateraProcent(tackning.kvot)}</strong><span class="svag">${h.belopp('Medlemsavgifter enligt plan', planrader(s, (f) => f.plan.avgifter))} mot ${h.summa('Löpande kostnader som faller på alla', lopande.alla)}</span></li>
@@ -98,15 +97,8 @@ ${tabell(
   }),
 )}
 <p class="svag">Balansen är underlag för samtal och skapar inga skulder mellan familjerna. <a href="#familjer">Mer om familjerna</a></p>
-<h3>Kvar att betala till och med ${manadsnamn(r.tillManad)}</h3>
-${tabell(
-  ['Vem', 'Kvar'],
-  [
-    ...r.inbetalningar.medlemmar.map((m) => rad(s.medlem(m.medlem), kvar(s, m, s.medlem(m.medlem)))),
-    ...medBruk(r).map((f) => rad(`Bruksavgift ${s.familj(f.familj)}`, kvar(s, f, `Bruksavgift ${s.familj(f.familj)}`))),
-  ],
-)}
-<p class="svag">Egna utlägg är avräknade. <a href="#inbetalningar">Så är det räknat</a></p>`;
+${r.varningar.length > 0 && html`<h3>Att kontrollera</h3>
+${r.varningar.map((v) => html`<p class="varning">${v.text}${v.post && html` <a href="#post-${v.post}">${s.rubrik(s.post(v.post))}</a>`}</p>`)}`}`;
 }
 
 function familjer(s: Sammanhang): Html {

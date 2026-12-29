@@ -3,15 +3,15 @@ export const STIL = `
 @media (prefers-color-scheme:dark){:root{--bg:#171a16;--yta:#1f231e;--text:#e8eae2;--svag:#a4ac9d;--linje:#383e35;--accent:#8fcfae;--varning:#f0b48c;--varningsyta:#3a281c}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-header,main{max-width:52rem;margin:0 auto;padding:0 1rem}
+body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header,main{max-width:80rem;margin:0 auto;padding:0 1rem}
 header{padding-top:1.25rem}
 h1{font-size:1.5rem;margin:0}h2{font-size:1.35rem;margin:1.5rem 0 .5rem}h3{font-size:1.05rem;margin:1.75rem 0 .5rem}
-p{margin:.5rem 0;max-width:42rem}
+p{margin:.5rem 0;max-width:46rem}
 a{color:var(--accent)}
 .svag{color:var(--svag)}
 nav{position:sticky;top:0;z-index:1;background:var(--bg);border-bottom:1px solid var(--linje)}
-nav ul{display:flex;flex-wrap:wrap;gap:0 1rem;list-style:none;max-width:52rem;margin:0 auto;padding:.25rem 1rem}
+nav ul{display:flex;flex-wrap:wrap;gap:0 1rem;list-style:none;max-width:80rem;margin:0 auto;padding:.25rem 1rem}
 nav a{display:block;padding:.55rem 0;text-decoration:none}
 nav a:hover{text-decoration:underline}
 .sida{padding-bottom:4rem;scroll-margin-top:6rem}
@@ -19,7 +19,7 @@ nav a:hover{text-decoration:underline}
 .tal li{background:var(--yta);border:1px solid var(--linje);border-radius:.5rem;padding:.75rem 1rem}
 .tal strong{display:block;font-size:1.4rem;font-variant-numeric:tabular-nums}
 .tabell{overflow-x:auto;margin:.5rem 0}
-table{border-collapse:collapse;width:100%;background:var(--yta);font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;min-width:min(100%,40rem);background:var(--yta);font-variant-numeric:tabular-nums}
 th,td{padding:.45rem .6rem;border-bottom:1px solid var(--linje);text-align:left;vertical-align:top}
 th{font-size:.85rem;color:var(--svag);font-weight:600}
 td.n,th.n{text-align:right}td.n{white-space:nowrap}

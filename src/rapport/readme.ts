@@ -1,4 +1,4 @@
-export const LASMIG_TEXT = `# Torpkassans data
+export const README_TEXT = `# Torpkassans data
 
 Den här mappen innehåller hela torpkassan. Allt är vanliga filer som går att läsa utan programmet.
 

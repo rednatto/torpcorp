@@ -15,7 +15,7 @@ export interface Lagring {
 
 /** The parts of the folder that belong to the app. Anything else there is left alone. */
 export const arDatafil = (sokvag: string): boolean =>
-  /^(installningar\.json|LASMIG\.md|(poster|underlag|resultat)\/[^/]+)$/.test(sokvag) &&
+  /^(installningar\.json|README\.md|(poster|underlag|resultat)\/[^/]+)$/.test(sokvag) &&
   !/(^|\/)\.|\.crswap$/.test(sokvag);
 
 /** Bills before the posts that point at them, and computed files last. */

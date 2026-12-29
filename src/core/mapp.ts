@@ -4,7 +4,7 @@ import { Installningar, Post, type Data, type Underlag } from './schema.ts';
 import type { Filer } from './zip.ts';
 
 export const INSTALLNINGAR = 'installningar.json';
-export const LASMIG = 'LASMIG.md';
+export const README = 'README.md';
 export const postfil = (id: string): string => `poster/${id}.json`;
 export const underlagsfil = (fil: string): string => `underlag/${fil}`;
 

@@ -63,6 +63,16 @@ describe('rapport', () => {
     for (const text of ['120\u00a0%', '148\u00a0%', '45\u00a0%']) expect(oversikt).toContain(text);
   });
 
+  test('the front page keeps to the main figures, with notes last', () => {
+    const oversikt = sida.slice(sida.indexOf('id="oversikt"'), sida.indexOf('id="familjer"'));
+    expect(oversikt).not.toContain('Kvar att betala');
+    expect(oversikt.indexOf('class="varning"')).toBeGreaterThan(oversikt.lastIndexOf('</table>'));
+  });
+
+  test('text sizes follow the browser setting everywhere', () => {
+    expect(sida).not.toMatch(/font(-size)?:[^;}]*\dpx/);
+  });
+
   test('links to bills only when asked to', () => {
     expect(sida).toContain('href="../underlag/sopor%20%231.pdf"');
     expect(rapport(data, resultat, { underlagslankar: false })).not.toContain('../underlag/');

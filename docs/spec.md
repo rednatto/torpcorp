@@ -76,7 +76,8 @@ and saves only when it is zero.
 ### Rapport
 
 One self-contained HTML file with these pages: Översikt, Familjer, Inbetalningar, Kostnader,
-Kassan, and Skatt. The zip export contains the same report with working links to every original bill.
+Kassan, and Skatt. Översikt keeps to the main figures: what is left to pay is on Inbetalningar, and
+things to check come last. The zip export contains the same report with working links to every original bill.
 
 ## Data folder
 
@@ -84,7 +85,7 @@ Lives outside this repo.
 
 ```
 torp-data/
-  LASMIG.md              how to read the folder and how sums are computed
+  README.md              how to read the folder and how sums are computed
   installningar.json     members, families, contribution plan, categories, opening balance
   poster/*.json          one file per cost, income or contribution
   underlag/*             original bills and photos

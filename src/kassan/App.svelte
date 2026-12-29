@@ -295,7 +295,7 @@
   nav { display: flex; flex-wrap: wrap; gap: .25rem; margin-right: auto; }
   nav button { border-color: transparent; background: none; }
   nav button[aria-current] { background: var(--yta); border-color: var(--linje); font-weight: 600; }
-  main { max-width: 72rem; margin: 0 auto; padding: 1.25rem; min-height: calc(100vh - 5rem); }
+  main { max-width: 90rem; margin: 0 auto; padding: 1.25rem; min-height: calc(100vh - 5rem); }
   main.drar { outline: 3px dashed var(--accent); outline-offset: -.5rem; }
   details { position: relative; }
   summary { cursor: pointer; color: var(--svag); }
