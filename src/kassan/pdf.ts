@@ -37,3 +37,21 @@ export async function textbitar({ page, viewport }: Pdfsida): Promise<Textbit[]>
     return [{ str: item.str, x, y: bas - height, width: item.width * viewport.scale, height }];
   });
 }
+
+/** The text of a PDF line by line, or null when there is none, as in a scan. */
+export async function pdftext(data: Fil['data'], resurser: string, worker?: string): Promise<string | null> {
+  const pdf = await oppnaPdf(data, resurser, worker);
+  try {
+    let text = '';
+    for (let nr = 1; nr <= pdf.numPages; nr++) {
+      const { items } = await (await pdf.getPage(nr)).getTextContent();
+      for (const item of items) if ('str' in item) text += item.str + (item.hasEOL ? '\n' : ' ');
+      text += '\n';
+    }
+    return /\p{L}{3}/u.test(text) ? text.replace(/ {2,}/g, ' ').trim() : null;
+  } finally {
+    await pdf.loadingTask.destroy();
+  }
+}
+
+export const pdfresurser = (): string => new URL('../pdfjs/', document.baseURI).href;

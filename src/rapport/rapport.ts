@@ -292,6 +292,7 @@ function postdetalj(s: Sammanhang, post: Post, underlagslankar: boolean): Html {
       ['Belopp', `${formateraKr(post.belopp)}, varav moms ${formateraKr(post.moms)}`],
       ['Skattekoppling', KOPPLING[post.skattekoppling]],
     );
+    if (post.betaldAv) falt.push(['Betald av', post.betaldAv]);
   }
   if (post.typ === 'kostnad') {
     falt.push(
@@ -299,7 +300,8 @@ function postdetalj(s: Sammanhang, post: Post, underlagslankar: boolean): Html {
       ['Period', `${post.period.from} – ${post.period.tom}`],
       ['Betald av', post.betaldAv === 'kassan' ? 'Kassan' : `${s.medlem(post.betaldAv.medlem)} (eget utlägg)`],
     );
-    if (post.notering) falt.push(['Notering', post.notering]);
+    if (post.notering) falt.push(['Gäller', post.notering]);
+    if (post.leverantor) falt.push(['Leverantör', post.leverantor]);
     for (const { fil } of post.underlag) {
       falt.push(['Underlag', underlagslankar ? html`<a href="../underlag/${encodeURIComponent(fil)}">${fil}</a>` : fil]);
     }

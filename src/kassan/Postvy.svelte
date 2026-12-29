@@ -1,6 +1,7 @@
 <script lang="ts">
   import { arAv } from '../core/datum.ts';
   import { formateraKr } from '../core/format.ts';
+  import { kostnadsrubrik } from '../core/rubrik.ts';
   import type { Post } from '../core/schema.ts';
   import { SLAG } from '../rapport/sammanhang.ts';
   import type { Kassa } from './kassa.svelte.ts';
@@ -20,7 +21,7 @@
   );
   const medlem = (id: string) => kassa.data.installningar.medlemmar.find((m) => m.id === id)?.namn ?? id;
   const rubrik = (p: Post) =>
-    p.typ === 'kostnad' ? p.leverantor : p.typ === 'intakt' ? p.beskrivning : `${SLAG[p.slag]}, ${medlem(p.medlem)}`;
+    p.typ === 'kostnad' ? kostnadsrubrik(p) : p.typ === 'intakt' ? p.beskrivning : `${SLAG[p.slag]}, ${medlem(p.medlem)}`;
   const TYP = { kostnad: 'Kostnad', inbetalning: 'Inbetalning', intakt: 'Intäkt' };
 </script>
 
@@ -43,10 +44,11 @@
             <td class="datum">{p.datum}</td>
             <td>
               <button class="lank" onclick={() => oppna(p.typ, p)}>{rubrik(p)}</button>
+              {#if p.typ === 'kostnad' && p.leverantor && p.leverantor !== rubrik(p)}<span class="svag">{p.leverantor}</span>{/if}
               {#if p.typ === 'kostnad' && p.uppskattad}<span class="marke">uppskattad</span>{/if}
             </td>
             <td>{TYP[p.typ]}</td>
-            <td>{p.typ === 'kostnad' ? (p.betaldAv === 'kassan' ? 'Kassan' : medlem(p.betaldAv.medlem)) : p.typ === 'inbetalning' ? medlem(p.medlem) : ''}</td>
+            <td>{p.typ === 'kostnad' ? (p.betaldAv === 'kassan' ? 'Kassan' : medlem(p.betaldAv.medlem)) : p.typ === 'inbetalning' ? medlem(p.medlem) : (p.betaldAv ?? '')}</td>
             <td class="n">{formateraKr(p.typ === 'kostnad' ? -p.total : p.belopp)}</td>
           </tr>
         {/each}

@@ -14,7 +14,7 @@ const zip = (namn: string, filer: { namn: string; data: Uint8Array<ArrayBuffer> 
 
 async function kvitto(namn: string, bild: string, betaldAv = 'Anna'): Promise<Kvitto> {
   return {
-    format: 'torpkassa-kvitto', version: 1, betaldAv, belopp: 100, datum: '2026-07-14', kategori: '', notering: '',
+    format: 'torpkassa-kvitto', version: 1, betaldAv, belopp: 100, datum: '2026-07-14', kategori: '', leverantor: '', notering: '',
     filer: [{ namn, sha256: await sha256(bytes(bild)) }],
   };
 }

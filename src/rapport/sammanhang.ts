@@ -1,4 +1,5 @@
 import type { Resultat } from '../core/berakna.ts';
+import { kostnadsrubrik } from '../core/rubrik.ts';
 import type { Data, Manad, Post } from '../core/schema.ts';
 import { Harledningar } from './harledningar.ts';
 import { html, type Html } from './html.ts';
@@ -35,7 +36,7 @@ export class Sammanhang {
   kategori = (id: string): string => this.#kategorier.get(id) ?? id;
 
   rubrik(post: Post): string {
-    if (post.typ === 'kostnad') return post.leverantor;
+    if (post.typ === 'kostnad') return kostnadsrubrik(post);
     if (post.typ === 'intakt') return post.beskrivning;
     return `${SLAG[post.slag]}, ${this.medlem(post.medlem)}`;
   }

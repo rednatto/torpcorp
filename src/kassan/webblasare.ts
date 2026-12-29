@@ -21,6 +21,17 @@ export function laddaNer(data: BlobPart, namn: string, typ: string): void {
   setTimeout(() => URL.revokeObjectURL(adress), 60_000);
 }
 
+/** Clipboards take images only as PNG. Throws when the browser cannot read or copy the image. */
+export async function kopieraBild(namn: string, data: Uint8Array<ArrayBuffer>): Promise<void> {
+  const png = async () => {
+    const bild = await createImageBitmap(new Blob([data], { type: mimetyp(namn) }));
+    const canvas = Object.assign(document.createElement('canvas'), { width: bild.width, height: bild.height });
+    canvas.getContext('2d')!.drawImage(bild, 0, 0);
+    return new Promise<Blob>((klar, fel) => canvas.toBlob((b) => (b ? klar(b) : fel(new Error('Ingen bild')))));
+  };
+  await navigator.clipboard.write([new ClipboardItem({ 'image/png': png() })]);
+}
+
 const TYPER: Record<string, string> = {
   pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
   gif: 'image/gif', heic: 'image/heic', heif: 'image/heif',

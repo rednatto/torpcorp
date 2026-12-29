@@ -17,6 +17,7 @@
     beskrivning: post?.beskrivning ?? '',
     belopp: post ? formateraOre(post.belopp, { alltidOre: true }) : '',
     moms: post ? formateraOre(post.moms, { alltidOre: true }) : '',
+    betaldAv: post?.betaldAv ?? '',
     skattekoppling: post?.skattekoppling ?? ('oklart' as Intakt['skattekoppling']),
   });
 
@@ -25,7 +26,7 @@
     if (belopp === null) throw new Error('Skriv ett belopp');
     if (moms === null) throw new Error('Momsen är inget belopp');
     const id = post?.id ?? ledigtId(`${f.datum}-${slug(f.beskrivning)}`, kassa.data.poster.map((p) => p.id));
-    const svar = Intakt.safeParse({ typ: 'intakt', id, datum: f.datum, beskrivning: f.beskrivning, belopp, moms, skattekoppling: f.skattekoppling });
+    const svar = Intakt.safeParse({ typ: 'intakt', id, datum: f.datum, beskrivning: f.beskrivning, ...(f.betaldAv.trim() && { betaldAv: f.betaldAv }), belopp, moms, skattekoppling: f.skattekoppling });
     if (!svar.success) throw new Error(beskrivFel(svar.error).join('\n'));
     await kassa.sparaPost(svar.data);
     stang();
@@ -35,6 +36,7 @@
 <Dialog rubrik={post ? 'Ändra intäkt' : 'Ny intäkt'} {stang}>
   <div class="stapel">
     <label>Beskrivning <input bind:value={f.beskrivning} /></label>
+    <label>Betald av (frivilligt) <input placeholder="Skogsbolaget" bind:value={f.betaldAv} /></label>
     <div class="rad">
       <label>Datum <input type="date" bind:value={f.datum} /></label>
       <label>Belopp med moms, kr <input class="n" inputmode="decimal" bind:value={f.belopp} /></label>

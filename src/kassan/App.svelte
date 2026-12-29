@@ -11,6 +11,7 @@
   import Installningsvy from './Installningsvy.svelte';
   import IntaktDialog from './IntaktDialog.svelte';
   import { granskaExport, Kassa, type Importforslag } from './kassa.svelte.ts';
+  import Kallval from './Kallval.svelte';
   import KostnadDialog from './KostnadDialog.svelte';
   import type { Lagring } from './lagring.ts';
   import { Mapplagring } from './mapplagring.ts';
@@ -32,7 +33,7 @@
   let ar = $state(new Date().getFullYear());
   let ko = $state.raw<Inkommen[]>([]);
   let forslag = $state.raw<Importforslag | null>(null);
-  let oppen = $state.raw<{ typ: Post['typ']; post: Post | null; inkommen: Inkommen | null; nyckel: number } | null>(null);
+  let oppen = $state.raw<{ typ: Post['typ']; post: Post | null; inkommen: Inkommen | null; manuell?: boolean; nyckel: number } | null>(null);
   let nyckel = 0;
   let drar = $state(false);
   let filval: HTMLInputElement;
@@ -276,7 +277,16 @@
 
 {#if kassa && oppen}
   {#key oppen.nyckel}
-    {#if oppen.typ === 'kostnad'}
+    {#if oppen.typ === 'kostnad' && !oppen.post && !oppen.inkommen && !oppen.manuell}
+      <Kallval
+        taEmot={(filer) => {
+          oppen = null;
+          forsok(() => taEmot(filer));
+        }}
+        manuellt={() => (oppen = { ...oppen!, manuell: true, nyckel: ++nyckel })}
+        stang={nasta}
+      />
+    {:else if oppen.typ === 'kostnad'}
       <KostnadDialog {kassa} post={oppen.post?.typ === 'kostnad' ? oppen.post : null} inkommen={oppen.inkommen} kvar={ko.length} stang={nasta} />
     {:else if oppen.typ === 'inbetalning'}
       <InbetalningDialog {kassa} post={oppen.post?.typ === 'inbetalning' ? oppen.post : null} stang={nasta} />
@@ -298,7 +308,6 @@
   main { max-width: 90rem; margin: 0 auto; padding: 1.25rem; min-height: calc(100vh - 5rem); }
   main.drar { outline: 3px dashed var(--accent); outline-offset: -.5rem; }
   details { position: relative; }
-  summary { cursor: pointer; color: var(--svag); }
   details > div { position: absolute; right: 0; top: 1.8rem; z-index: 2; padding: .75rem; background: var(--yta); border: 1px solid var(--linje); border-radius: .5rem; }
   .start { max-width: 36rem; margin: 3rem auto; }
 </style>

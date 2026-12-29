@@ -18,8 +18,8 @@ export const arDatafil = (sokvag: string): boolean =>
   /^(installningar\.json|README\.md|(poster|underlag|resultat)\/[^/]+)$/.test(sokvag) &&
   !/(^|\/)\.|\.crswap$/.test(sokvag);
 
-/** Bills before the posts that point at them, and computed files last. */
-const TURORDNING = ['underlag/', 'poster/', 'installningar.json'];
+/** Bills and settings before the posts that point at them, and computed files last. */
+const TURORDNING = ['underlag/', 'installningar.json', 'poster/'];
 export function skrivordning(sokvagar: Iterable<string>): string[] {
   const plats = (s: string) => {
     const i = TURORDNING.findIndex((t) => s.startsWith(t));

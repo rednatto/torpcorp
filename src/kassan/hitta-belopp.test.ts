@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 import { enkelPdf } from '../../scripts/enkel-pdf.ts';
 import { installningar, sopfakturan } from '../core/fixturer.ts';
-import { fyllFalt, tolkaFormular, tomtFormular, type Falt } from './formular.ts';
-import { beloppVid, hittaBelopp, type Textbit } from './hitta-belopp.ts';
+import { fyllFalt, laggTillRad, tolkaFormular, tomtFormular, type Beloppsfalt } from './formular.ts';
+import { beloppVid, hittaBelopp, hittaTraffar, traffVid, type Textbit } from './hitta-belopp.ts';
 import { oppnaPdf, textbitar } from './pdf.ts';
 
 const PDFJS = new URL('../../node_modules/pdfjs-dist/', import.meta.url).href;
@@ -31,6 +31,14 @@ test('leaves out dates, percentages and reference numbers', () => {
   expect(hittaBelopp(rad(0, ['År 2026', 0]))[0]!.saker).toBe(false);
 });
 
+test('finds dates, amounts and plain text at a point', () => {
+  const traffar = hittaTraffar(rad(0, ['Elnätet AB', 0], ['9 maj 2026', 200], ['600,00 kr', 400]));
+  expect(traffVid(traffar, 10, 5)).toMatchObject({ text: 'Elnätet AB' });
+  expect(traffVid(traffar, 205, 5)).toMatchObject({ datum: '2026-05-09' });
+  expect(traffVid(traffar, 410, 5)).toMatchObject({ ore: 60000, saker: true });
+  expect(traffVid(traffar, 700, 5)).toBeUndefined();
+});
+
 test('finds the amount at a point', () => {
   const rutor = hittaBelopp([...rad(0, ['600,00', 100]), ...rad(20, ['400,00', 100])]);
   expect(beloppVid(rutor, 110, 25)!.ore).toBe(40000);
@@ -48,9 +56,10 @@ test('the garbage bill, entered by clicking amounts in a PDF, gives the figures 
   expect(rutor.map((r) => r.ore)).toEqual([60000, 40000, 30000, 130000]);
 
   const inst = installningar({ bruksavgifter: ['a', 'b'].map((familj) => ({ familj, manadsbelopp: 1, from: '2026-01' })) });
-  const f = { ...tomtFormular(inst, '2026-03-01'), leverantor: 'Sopbolaget', from: '2026-01-01', tom: '2026-12-31' };
+  const f = { ...tomtFormular('2026-03-01'), leverantor: 'Sopbolaget', from: '2026-01-01', tom: '2026-12-31' };
+  laggTillRad(f, inst);
   for (const r of f.rader) Object.assign(r, { kategori: 'sopor', skattekoppling: 'medlemsverksamhet' });
-  let falt: Falt | null = 'total';
+  let falt: Beloppsfalt | null = 'total';
   for (const i of [3, 0, 1, 2]) {
     const { x, y, width, height, ore } = rutor[i]!;
     expect(beloppVid(rutor, x + width / 2, y + height / 2)!.ore).toBe(ore);

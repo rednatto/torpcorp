@@ -27,8 +27,8 @@ and the host never receives any of the förening's data.
 
 ### Kvitto (static page)
 
-The member enters who paid, amount, date, category and a note, and attaches a photo or PDF. The
-page never uploads anything. It produces the original file plus a `.txt` file with a readable
+The member enters who paid, amount, date, what it was for, and optionally where it was bought and a
+category, and attaches a photo or PDF. The page never uploads anything. It produces the original file plus a `.txt` file with a readable
 summary and the same data as JSON.
 
 - **Phone:** the system share sheet (`navigator.share`) hands the files to the mail app. Zip is not
@@ -59,19 +59,34 @@ summary and the same data as JSON.
 
 **Bill dialog.** Shows the bill on the left (PDF.js) and the form on the right:
 
-- supplier, date paid, total, and period (month, quarter, year, or own dates)
-- one row each for yearly/fixed cost and usage cost, with more rows when needed
-- moms, either per row or as one sum that is spread proportionally over the rows
-- a switch for whether row amounts are with or without moms
+- supplier and/or what it is for (at least one), date paid, total, and period (month, quarter, year,
+  or own dates)
+- one row by default, which takes the whole total and moms. More rows on demand, the second one
+  prefilled as usage cost
+- category, which starts as Övrigt
+- folded away, with the current values in the summary: recurrence, who a row falls on, and tax link
+- with several rows, behind a cogwheel: moms per row or as one sum that is spread proportionally
+  over the rows, and whether row amounts are with or without moms
 
-The active field is highlighted. Clicking or selecting an amount in the bill copies it there and
-moves on to the next field. Every field can be edited by hand. Swedish formats are understood:
+A new cost starts with a choice between picking a bill and manual entry. A date and supplier in the
+file name are prefilled, as is a known supplier found in the text of the PDF.
+
+A receipt from Kvitto that lacks nothing is shown as a summary that only has to be accepted. What
+it was for is the title of the post in lists, or else the supplier is.
+
+The active field is highlighted. Clicking or selecting an amount, a date or a supplier in the bill
+copies it to the form and moves on to the next field. Every field can be edited by hand. Swedish formats are understood:
 `1 234,50 kr`, `1.234,50`, and non-breaking spaces. Photos and scanned PDFs have no selectable
 text, so there the amounts are typed while looking at the bill.
 
 Category, who a row falls on, recurrence and tax link are prefilled from the previous bill from the
 same supplier; amounts never are. The dialog shows the difference between the rows and the total,
 and saves only when it is zero.
+
+**AI chat by copy and paste.** The dialog can copy a question with the text of the bill, for the
+accountant to paste into an AI chat of their choice, and fills in the form from the JSON answer.
+Scans and photos have to be attached in the chat. The page itself sends nothing. The answer goes
+through the same checks as manual entry and is never saved without review.
 
 ### Rapport
 
@@ -252,7 +267,8 @@ type Installningar = {
 type Skattekoppling = "medlemsverksamhet" | "skog" | "oklart";
 
 type Kostnad = {
-  typ: "kostnad"; id: string; leverantor: string; notering?: string;
+  typ: "kostnad"; id: string; leverantor: string;
+  notering?: string;                  // what it was for; required when leverantor is empty
   datum: Date;                        // paid
   period: { from: Date; tom: Date };  // inclusive
   betaldAv: "kassan" | { medlem: string };
@@ -276,6 +292,7 @@ type Inbetalning = {
 
 type Intakt = {
   typ: "intakt"; id: string; datum: Date; beskrivning: string;
+  betaldAv?: string;                  // who paid it, free text
   belopp: Ore; moms: Ore;             // belopp including moms
   skattekoppling: Skattekoppling;
 };

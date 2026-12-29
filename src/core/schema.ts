@@ -74,7 +74,8 @@ export const Kostnad = z
   .strictObject({
     typ: z.literal('kostnad'),
     id: Id,
-    leverantor: Namn,
+    /** May be empty when `notering` says what the cost is for. */
+    leverantor: z.string().trim(),
     notering: z.string().optional(),
     datum: Datum,
     period: Period,
@@ -87,7 +88,8 @@ export const Kostnad = z
   .refine((k) => k.delar.reduce((summa, d) => summa + d.belopp, 0) === k.total, {
     message: 'Delarna är inte lika med totalen',
     path: ['delar'],
-  });
+  })
+  .refine((k) => k.leverantor || k.notering?.trim(), 'Skriv leverantör eller vad det gäller');
 export type Kostnad = z.infer<typeof Kostnad>;
 
 export const Inbetalning = z.strictObject({
@@ -105,6 +107,8 @@ export const Intakt = z.strictObject({
   id: Id,
   datum: Datum,
   beskrivning: Namn,
+  /** Who paid it, such as a forest company. */
+  betaldAv: z.string().trim().min(1).optional(),
   belopp: Ore,
   moms: Ore,
   skattekoppling: Skattekoppling,

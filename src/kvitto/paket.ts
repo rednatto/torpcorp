@@ -3,7 +3,7 @@ import { slug } from '../core/id.ts';
 import { Kvitto, skrivKvittotext } from '../core/kvitto.ts';
 import { beskrivFel } from '../core/mapp.ts';
 
-export type Kvittoformular = { betaldAv: string; belopp: string; datum: string; kategori: string; notering: string };
+export type Kvittoformular = { betaldAv: string; belopp: string; datum: string; kategori: string; leverantor: string; notering: string };
 export type Bilaga = { fil: File; sha256: string };
 
 export type Paket = { namn: string; filer: File[] };

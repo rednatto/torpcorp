@@ -5,7 +5,8 @@ import {
   underlagsfil, Datafel,
 } from '../core/mapp.ts';
 import type { Data, Datum, Installningar, Kostnad, Manad, Post, Underlag } from '../core/schema.ts';
-import { STANDARDKATEGORIER } from '../core/standardkategorier.ts';
+import { kostnadsrubrik } from '../core/rubrik.ts';
+import { medOvrigt, STANDARDKATEGORIER } from '../core/standardkategorier.ts';
 import { packa, type Fil, type Filer } from '../core/zip.ts';
 import { resultatfiler } from '../rapport/filer.ts';
 import { slug } from '../core/id.ts';
@@ -123,7 +124,9 @@ export class Kassa {
       }
       skriv.set(postfil(sparad.id), fil(tillJson(sparad)));
       const poster = [...data.poster.filter((p) => p.id !== post.id), sparad];
-      return { data: { ...data, poster }, skriv, radera: overblivna(data, poster) };
+      const installningar = medOvrigt(data.installningar, [sparad]);
+      if (installningar !== data.installningar) skriv.set(INSTALLNINGAR, fil(tillJson(installningar)));
+      return { data: { installningar, poster }, skriv, radera: overblivna(data, poster) };
     });
   }
 
@@ -197,7 +200,7 @@ function namnge(post: Kostnad, nya: NyttUnderlag[], data: Data): { underlag: Und
     const fanns = sparade.get(n.sha256);
     if (fanns) return { fil: fanns, sha256: n.sha256 };
     const andelse = n.namn.split('.').at(-1)!.toLowerCase();
-    const namn = `${post.datum}-${slug(post.leverantor)}-${n.sha256.slice(0, 8)}.${andelse}`;
+    const namn = `${post.datum}-${slug(post.leverantor || kostnadsrubrik(post))}-${n.sha256.slice(0, 8)}.${andelse}`;
     filer.set(underlagsfil(namn), { data: n.data, andrad: Date.now() });
     return { fil: namn, sha256: n.sha256 };
   });

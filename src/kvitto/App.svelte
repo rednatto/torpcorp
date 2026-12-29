@@ -5,7 +5,7 @@
   import { packa, type Filer } from '../core/zip.ts';
   import { byggPaket, type Bilaga, type Kvittoformular, type Paket } from './paket.ts';
 
-  const tomt = (betaldAv = ''): Kvittoformular => ({ betaldAv, belopp: '', datum: lokaltDatum(new Date()), kategori: '', notering: '' });
+  const tomt = (betaldAv = ''): Kvittoformular => ({ betaldAv, belopp: '', datum: lokaltDatum(new Date()), kategori: '', leverantor: '', notering: '' });
 
   let f = $state(tomt());
   let bilagor = $state.raw<Bilaga[]>([]);
@@ -94,12 +94,13 @@
     <label>Belopp med moms, kr <input required inputmode="decimal" autocomplete="off" bind:value={f.belopp} /></label>
     <label>Datum <input type="date" required bind:value={f.datum} /></label>
     <label>Kategori
-      <select required bind:value={f.kategori}>
-        <option value="" disabled>Välj</option>
+      <select bind:value={f.kategori}>
+        <option value="">Vet inte</option>
         {#each STANDARDKATEGORIER as k (k.id)}<option>{k.namn}</option>{/each}
       </select>
     </label>
-    <label>Vad gäller det? <input placeholder="Bensin till röjsågen" bind:value={f.notering} /></label>
+    <label>Vad gäller det? <input required placeholder="Bensin till röjsågen" bind:value={f.notering} /></label>
+    <label>Var är det köpt? (frivilligt) <input placeholder="Macken" bind:value={f.leverantor} /></label>
 
     {#if fel}<p class="varning fel" role="alert">{fel}</p>{/if}
     <button class="huvud" disabled={laser}>{laser ? 'Läser filen …' : mobil ? 'Dela till mejlen' : 'Ladda ner zip att bifoga'}</button>

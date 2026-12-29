@@ -6,7 +6,7 @@ import { formularFranKvitto, tolkaFormular } from '../kassan/formular.ts';
 import { sorteraInslapp } from '../kassan/inslapp.ts';
 import { byggPaket, type Bilaga, type Kvittoformular } from './paket.ts';
 
-const formular: Kvittoformular = { betaldAv: 'A 1', belopp: '612,50', datum: '2026-07-14', kategori: 'Drivmedel', notering: 'Bensin till röjsågen' };
+const formular: Kvittoformular = { betaldAv: 'A 1', belopp: '612,50', datum: '2026-07-14', kategori: 'Drivmedel', leverantor: 'Macken', notering: 'Bensin till röjsågen' };
 
 async function bilaga(namn: string, innehall: string): Promise<Bilaga> {
   const data = new TextEncoder().encode(innehall);
@@ -37,7 +37,8 @@ test.each(['loose files', 'a zip'])('%s can be imported into Kassan without edit
   expect(inkommen!.underlag).toHaveLength(1);
   const f = formularFranKvitto(inkommen!.kvitto!, { installningar: installningar(), poster: [] });
   expect(tolkaFormular(f, { id: 'x', underlag: [] }).kostnad).toMatchObject({
-    leverantor: 'Bensin till röjsågen',
+    leverantor: 'Macken',
+    notering: 'Bensin till röjsågen',
     total: 61250,
     betaldAv: { medlem: 'a1' },
     delar: [{ kategori: 'drivmedel' }],

@@ -10,6 +10,7 @@ export const Kvitto = z.strictObject({
   belopp: Ore.refine((b) => b !== 0, 'Beloppet är noll'),
   datum: Datum,
   kategori: z.string().trim(),
+  leverantor: z.string().trim().default(''),
   notering: z.string().trim(),
   filer: z.array(z.strictObject({ namn: z.string(), sha256: z.string() })),
 });
@@ -26,7 +27,8 @@ export function skrivKvittotext(k: Kvitto): string {
     `Belopp: ${formateraKr(k.belopp)}`,
     `Datum: ${k.datum}`,
     `Kategori: ${k.kategori || '–'}`,
-    `Notering: ${k.notering || '–'}`,
+    `Inköpsställe: ${k.leverantor || '–'}`,
+    `Gäller: ${k.notering || '–'}`,
     `Bilaga: ${k.filer.map((f) => f.namn).join(', ') || '–'}`,
   ];
   return `\ufeff${rader.join('\n')}\n\n${AVDELARE}\n${JSON.stringify(k, null, 2)}\n`;

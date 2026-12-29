@@ -8,6 +8,7 @@ const kvitto: Kvitto = {
   belopp: 61250,
   datum: '2026-07-14',
   kategori: 'Drivmedel',
+  leverantor: 'Macken',
   notering: 'Bensin till röjsågen\n--- två rader',
   filer: [{ namn: 'kvitto.jpg', sha256: 'a'.repeat(64) }],
 };
@@ -17,6 +18,13 @@ test('the text is readable and carries the data', () => {
   expect(text).toContain('Belopp: 612,50\u00a0kr');
   expect(tolkaKvittotext(text)).toEqual(kvitto);
   expect(tolkaKvittotext(text.replaceAll('\n', '\r\n'))).toEqual(kvitto);
+});
+
+test('a receipt without a supplier is still read', () => {
+  const { leverantor, ...utan } = kvitto;
+  expect(leverantor).toBe('Macken');
+  const text = skrivKvittotext(kvitto).replace(/  "leverantor": "Macken",\n/, '');
+  expect(tolkaKvittotext(text)).toEqual({ ...utan, leverantor: '' });
 });
 
 test('other or damaged text is not a receipt', () => {

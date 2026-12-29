@@ -3,6 +3,7 @@ import { fordela } from '../core/fordela.ts';
 import { formateraOre } from '../core/format.ts';
 import type { Kvitto } from '../core/kvitto.ts';
 import { beskrivFel } from '../core/mapp.ts';
+import { kostnadsrubrik } from '../core/rubrik.ts';
 import {
   Kostnad,
   type Data,
@@ -14,6 +15,8 @@ import {
   type Underlag,
 } from '../core/schema.ts';
 import { ledigtId, slug } from '../core/id.ts';
+import { OVRIGT } from '../core/standardkategorier.ts';
+import type { Innehall } from './hitta-belopp.ts';
 import { enDag, periodRunt, periodtypFor, type Periodtyp } from './period.ts';
 
 export type Radformular = {
@@ -43,6 +46,7 @@ export type Kostnadsformular = {
   momssumma: string;
   /** Whether the row amounts include moms. */
   inklMoms: boolean;
+  /** A single row takes the whole total and all of the moms, so its own amounts are not used. */
   rader: Radformular[];
 };
 
@@ -53,7 +57,7 @@ const text = (ore: Ore) => formateraOre(ore, { alltidOre: true });
 export const nyRad = (andringar: Partial<Radformular> = {}): Radformular => ({
   belopp: '',
   moms: '',
-  kategori: '',
+  kategori: OVRIGT.id,
   fallerPa: 'alla',
   brukare: [],
   lopande: true,
@@ -61,9 +65,32 @@ export const nyRad = (andringar: Partial<Radformular> = {}): Radformular => ({
   ...andringar,
 });
 
-/** A new bill: one row for the fixed cost and one for usage. */
-export function tomtFormular(installningar: Installningar, idag: Datum): Kostnadsformular {
-  const brukare = [...new Set(installningar.bruksavgifter.map((b) => b.familj))];
+/** A row that falls on the families that pay a bruksavgift, or on everyone when there are none. */
+export function brukarrad(installningar: Installningar, andringar: Partial<Radformular> = {}): Radformular {
+  const brukare = [...new Set(installningar.bruksavgifter.filter((b) => b.manadsbelopp > 0).map((b) => b.familj))];
+  return nyRad({ ...(brukare.length > 0 && { fallerPa: 'brukare', brukare }), ...andringar });
+}
+
+/** The second row is for usage, since that is the usual reason to split a bill. */
+export function laggTillRad(f: Kostnadsformular, installningar: Installningar): void {
+  const { kategori, skattekoppling } = f.rader.at(-1)!;
+  if (f.rader.length === 1) {
+    Object.assign(f.rader[0]!, { belopp: '', moms: '' });
+    f.rader.push(brukarrad(installningar, { kategori, skattekoppling }));
+  } else f.rader.push(nyRad({ kategori, skattekoppling }));
+}
+
+
+/** A single row that is left takes over the moms of all rows, as it does the total. */
+export function taBortRad(f: Kostnadsformular, i: number): void {
+  if (f.rader.length === 2 && f.momslage === 'rad') {
+    const moms = f.rader.reduce((summa, r) => summa + (tolkaBelopp(r.moms) ?? 0), 0);
+    Object.assign(f, { momslage: 'summa', momssumma: moms ? text(moms) : '' });
+  }
+  f.rader.splice(i, 1);
+}
+
+export function tomtFormular(idag: Datum): Kostnadsformular {
   return {
     leverantor: '',
     notering: '',
@@ -76,7 +103,7 @@ export function tomtFormular(installningar: Installningar, idag: Datum): Kostnad
     momslage: 'summa',
     momssumma: '',
     inklMoms: false,
-    rader: [nyRad(), nyRad({ fallerPa: 'brukare', brukare })],
+    rader: [nyRad()],
   };
 }
 
@@ -87,22 +114,20 @@ export function formularFranKvitto(k: Kvitto, { installningar, poster }: Data): 
   const medlem = medlemmar.filter((m) => lika(m.namn, k.betaldAv));
   const kategori = kategorier.find((x) => lika(x.namn, k.kategori) || lika(x.id, k.kategori));
   const formular: Kostnadsformular = {
-    ...tomtFormular(installningar, k.datum),
-    leverantor: k.notering.split('\n')[0]!.trim() || k.kategori || 'Utlägg',
-    notering: k.notering.includes('\n') ? k.notering : '',
+    ...tomtFormular(k.datum),
+    leverantor: k.leverantor,
+    notering: k.notering || (k.leverantor ? '' : k.kategori || 'Utlägg'),
     periodtyp: 'egen',
     ...enDag(k.datum),
     betaldAv: medlem.length === 1 ? medlem[0]!.id : OKAND,
     total: text(k.belopp),
-    inklMoms: true,
-    rader: [nyRad({ belopp: text(k.belopp) })],
   };
   const forifyllt = forifyll(formular, poster);
   return {
     ...forifyllt,
     rader: forifyllt.rader
       .slice(0, 1)
-      .map((r) => ({ ...r, kategori: kategori?.id ?? (r.kategori || (kategorier.some((x) => x.id === 'ovrigt') ? 'ovrigt' : '')) })),
+      .map((r) => ({ ...r, kategori: kategori?.id ?? r.kategori })),
   };
 }
 
@@ -126,8 +151,8 @@ export function formularFranKostnad(k: Kostnad): Kostnadsformular {
     betaldAv: k.betaldAv === 'kassan' ? '' : k.betaldAv.medlem,
     uppskattad: k.uppskattad,
     total: text(k.total),
-    momslage: 'rad',
-    momssumma: '',
+    momslage: k.delar.length > 1 ? 'rad' : 'summa',
+    momssumma: k.delar.length > 1 || !k.delar[0]!.moms ? '' : text(k.delar[0]!.moms),
     inklMoms: true,
     rader: k.delar.map(radFran),
   };
@@ -135,6 +160,7 @@ export function formularFranKostnad(k: Kostnad): Kostnadsformular {
 
 /** Fills in everything but the amounts from the latest bill from the same supplier. */
 export function forifyll(f: Kostnadsformular, poster: Data['poster']): Kostnadsformular {
+  if (!f.leverantor.trim()) return f;
   const forra = poster
     .filter((p) => p.typ === 'kostnad')
     .filter((k) => lika(k.leverantor, f.leverantor))
@@ -174,7 +200,9 @@ export function tolkaFormular(
   };
 
   const total = las(f.total, 'Total');
+  const enRad = f.rader.length === 1;
   const rader = f.rader.map((r, i) => {
+    if (enRad) return { belopp: total, moms: 0 };
     if (!r.belopp.trim() && !r.moms.trim()) return null;
     const namn = `Rad ${i + 1}`;
     return {
@@ -182,7 +210,7 @@ export function tolkaFormular(
       moms: f.momslage === 'rad' && r.moms.trim() ? las(r.moms, `${namn}, moms`) : 0,
     };
   });
-  const momssumma = f.momslage === 'summa' && f.momssumma.trim() ? las(f.momssumma, 'Moms') : 0;
+  const momssumma = (enRad || f.momslage === 'summa') && f.momssumma.trim() ? las(f.momssumma, 'Moms') : 0;
   if (rader.every((r) => r === null)) fel.push('Skriv minst ett belopp på en rad');
 
   const belopp: Tolkning['belopp'] = rader.map(() => null);
@@ -196,7 +224,7 @@ export function tolkaFormular(
     const fordelad = gar ? fordela(momssumma, vikter) : vikter.map(() => 0);
     rena.forEach((r, n) => {
       const moms = r.moms + fordelad[n]!;
-      belopp[r.i] = { belopp: f.inklMoms ? r.belopp : r.belopp + moms, moms };
+      belopp[r.i] = { belopp: enRad || f.inklMoms ? r.belopp : r.belopp + moms, moms };
     });
     if (total !== null) differens = total - belopp.reduce((s, b) => s + (b?.belopp ?? 0), 0);
   }
@@ -204,10 +232,9 @@ export function tolkaFormular(
   belopp.forEach((b, i) => {
     if (!b) return;
     const rad = f.rader[i]!;
-    if (!rad.kategori) fel.push(`Rad ${i + 1}: välj kategori`);
-    if (rad.fallerPa === 'brukare' && !rad.brukare.length) fel.push(`Rad ${i + 1}: välj vilka familjer den faller på`);
+    if (rad.fallerPa === 'brukare' && !rad.brukare.length) fel.push(`${enRad ? '' : `Rad ${i + 1}: `}Välj vilka familjer kostnaden faller på`);
   });
-  if (!f.leverantor.trim()) fel.push('Leverantör saknas');
+  if (!f.leverantor.trim() && !f.notering.trim()) fel.push('Skriv leverantör eller vad det gäller');
   if (f.betaldAv === OKAND) fel.push('Välj vem som har betalat');
   if (!f.datum) fel.push('Datum saknas');
   if (!f.from || !f.tom) fel.push('Period saknas');
@@ -245,19 +272,29 @@ export function tolkaFormular(
 }
 
 export const kostnadsId = (f: Kostnadsformular, poster: Data['poster']): string =>
-  ledigtId(`${f.datum}-${slug(f.leverantor)}`, poster.map((p) => p.id));
+  ledigtId(`${f.datum}-${slug(f.leverantor || kostnadsrubrik(f))}`, poster.map((p) => p.id));
+
+/** Changes the date paid, and the period with it if that is still the one around the old date. */
+export function bytDatum(f: Kostnadsformular, datum: Datum): void {
+  if (f.periodtyp !== 'egen' && f.datum && periodRunt(f.periodtyp, f.datum).from === f.from) {
+    Object.assign(f, periodRunt(f.periodtyp, datum));
+  }
+  f.datum = datum;
+}
 
 /** The amount fields, in the order they are filled when clicking amounts in a bill. */
-export type Falt = 'total' | 'momssumma' | `${number}.${'belopp' | 'moms'}`;
+export type Beloppsfalt = 'total' | 'momssumma' | `${number}.${'belopp' | 'moms'}`;
 
-export const beloppsfalt = (f: Kostnadsformular): Falt[] => [
+export type Falt = Beloppsfalt | 'leverantor' | 'datum' | 'from' | 'tom';
+
+export const beloppsfalt = (f: Kostnadsformular): Beloppsfalt[] => [
   'total',
-  ...f.rader.flatMap((_, i): Falt[] => (f.momslage === 'rad' ? [`${i}.belopp`, `${i}.moms`] : [`${i}.belopp`])),
-  ...(f.momslage === 'summa' ? (['momssumma'] as const) : []),
+  ...(f.rader.length === 1 ? [] : f.rader).flatMap((_, i): Beloppsfalt[] => (f.momslage === 'rad' ? [`${i}.belopp`, `${i}.moms`] : [`${i}.belopp`])),
+  ...(f.rader.length === 1 || f.momslage === 'summa' ? (['momssumma'] as const) : []),
 ];
 
 /** Writes an amount in a field and returns the next one, or null after the last. */
-export function fyllFalt(f: Kostnadsformular, falt: Falt, ore: Ore): Falt | null {
+export function fyllFalt(f: Kostnadsformular, falt: Beloppsfalt, ore: Ore): Beloppsfalt | null {
   if (falt === 'total' || falt === 'momssumma') f[falt] = text(ore);
   else {
     const [rad, del] = falt.split('.') as [string, 'belopp' | 'moms'];
@@ -265,4 +302,25 @@ export function fyllFalt(f: Kostnadsformular, falt: Falt, ore: Ore): Falt | null
   }
   const alla = beloppsfalt(f);
   return alla[alla.indexOf(falt) + 1] ?? null;
+}
+
+/**
+ * Puts something picked from the bill where it belongs and returns the field that comes next.
+ * Undefined, and no change, when it does not fit in the chosen field.
+ */
+export function fyllFranUnderlag(f: Kostnadsformular, falt: Falt, plockat: Innehall): Falt | null | undefined {
+  const { text, ore, saker, datum } = plockat;
+  if (datum) {
+    if (falt === 'from' || falt === 'tom') {
+      f[falt] = datum;
+      return falt === 'from' ? 'tom' : 'total';
+    }
+    bytDatum(f, datum);
+    return falt === 'datum' ? 'total' : falt;
+  }
+  const textfalt = falt === 'leverantor' || falt === 'datum' || falt === 'from' || falt === 'tom';
+  if (ore !== undefined && (!textfalt || saker)) return fyllFalt(f, textfalt ? 'total' : falt, ore);
+  if (falt !== 'leverantor' || ore !== undefined || !text.trim()) return undefined;
+  f.leverantor = text.trim();
+  return 'total';
 }

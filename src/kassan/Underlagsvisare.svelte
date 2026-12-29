@@ -1,14 +1,13 @@
 <script lang="ts">
   import { tolkaBelopp } from '../core/belopp.ts';
-  import { formateraKr } from '../core/format.ts';
-  import type { Ore } from '../core/schema.ts';
+  import { tolkaDatum } from '../core/datum.ts';
   import type { Fil } from '../core/zip.ts';
-  import { beloppVid, hittaBelopp, type Beloppsruta } from './hitta-belopp.ts';
-  import { oppnaPdf, textbitar } from './pdf.ts';
+  import { hittaTraffar, traffVid, type Innehall, type Traff } from './hitta-belopp.ts';
+  import { oppnaPdf, pdfresurser, textbitar } from './pdf.ts';
   import { mimetyp } from './webblasare.ts';
 
-  /** Shows a bill. Clicking or selecting an amount in a PDF calls `valj`. */
-  let { namn, data, valj }: { namn: string; data: Fil['data']; valj: (ore: Ore) => void } = $props();
+  /** Shows a bill. Clicking or selecting something in a PDF calls `valj`, which tells whether it was used. */
+  let { namn, data, valj }: { namn: string; data: Fil['data']; valj?: (innehall: Innehall) => boolean } = $props();
 
   let behallare = $state<HTMLElement>();
   let meddelande = $state('');
@@ -28,14 +27,14 @@
     rita(data, behallare, avbrott.signal).catch((e) => {
       if (avbrott.signal.aborted) return;
       console.error(e);
-      meddelande = 'PDF:en går inte att visa här. Öppna den i en egen flik och skriv in beloppen.';
+      meddelande = 'PDF:en går inte att visa här. Öppna den i en egen flik och fyll i för hand.';
     });
     return () => avbrott.abort();
   });
 
   async function rita(pdfdata: Fil['data'], mal: HTMLElement, signal: AbortSignal) {
     mal.replaceChildren();
-    const pdf = await oppnaPdf(pdfdata, new URL('../pdfjs/', document.baseURI).href);
+    const pdf = await oppnaPdf(pdfdata, pdfresurser());
     signal.addEventListener('abort', () => pdf.loadingTask.destroy());
     const { TextLayer } = await import('pdfjs-dist/legacy/build/pdf.mjs');
     let antal = 0;
@@ -60,40 +59,39 @@
 
       await page.render({ canvas, viewport, ...(tathet !== 1 && { transform: [tathet, 0, 0, tathet, 0, 0] }) }).promise;
       await new TextLayer({ textContentSource: page.streamTextContent(), container: textlager, viewport }).render();
-      const rutor = hittaBelopp(await textbitar({ page, viewport }));
-      antal += rutor.length;
-      for (const r of rutor.filter((r) => r.saker)) {
+      const traffar = hittaTraffar(await textbitar({ page, viewport }));
+      antal += traffar.length;
+      if (!valj) continue;
+      for (const r of traffar.filter((t) => t.saker || t.datum)) {
         const ruta = document.createElement('div');
         ruta.className = 'beloppsruta';
         ruta.style.cssText = `left:${r.x - 2}px;top:${r.y - 1}px;width:${r.width + 4}px;height:${r.height + 4}px`;
         textlager.before(ruta);
       }
-      sida.addEventListener('pointerup', (e) => setTimeout(() => plocka(e, sida, rutor)), { signal });
+      sida.addEventListener('pointerup', (e) => setTimeout(() => plocka(e, sida, traffar)), { signal });
     }
-    if (!antal) meddelande = 'PDF:en har ingen text att klicka på, till exempel för att den är skannad. Skriv in beloppen för hand.';
+    if (!antal) meddelande = 'PDF:en har ingen text att klicka på, till exempel för att den är skannad. Fyll i för hand.';
   }
 
-  function plocka(e: PointerEvent, sida: HTMLElement, rutor: Beloppsruta[]) {
+  function plocka(e: PointerEvent, sida: HTMLElement, traffar: Traff[]) {
     meddelande = '';
     const markering = getSelection();
     if (markering && !markering.isCollapsed && sida.contains(markering.anchorNode)) {
-      const text = markering.toString();
+      const text = markering.toString().replace(/\s+/g, ' ').trim();
       const ore = tolkaBelopp(text);
-      if (ore === null) meddelande = `”${text.trim().slice(0, 40)}” är inget belopp`;
-      else valj(ore);
+      const datum = tolkaDatum(text);
+      const anvand = valj!({ text, ...(datum ? { datum } : ore !== null && { ore, saker: true }) });
+      meddelande = anvand ? `Hämtade ${text.slice(0, 40)}` : `”${text.slice(0, 40)}” passar inte i det markerade fältet`;
       return;
     }
     const kant = sida.getBoundingClientRect();
-    const traff = beloppVid(rutor, e.clientX - kant.left, e.clientY - kant.top);
-    if (traff) {
-      valj(traff.ore);
-      meddelande = `Hämtade ${formateraKr(traff.ore)}`;
-    }
+    const traff = traffVid(traffar, e.clientX - kant.left, e.clientY - kant.top);
+    if (traff && valj!(traff)) meddelande = `Hämtade ${traff.text.slice(0, 40)}`;
   }
 </script>
 
 <div class="verktyg">
-  <span class="svag" role="status">{meddelande || (arPdf ? 'Klicka på ett belopp för att fylla i det markerade fältet.' : 'Skriv av beloppen från bilden.')}</span>
+  <span class="svag" role="status">{meddelande || (!valj ? '' : arPdf ? 'Klicka på belopp, datum eller leverantör för att fylla i.' : 'Fyll i från bilden.')}</span>
   <a href={adress} target="_blank" rel="noopener">Öppna i egen flik</a>
 </div>
 {#if arPdf}

@@ -1,4 +1,4 @@
-import type { Datum, Manad } from './schema.ts';
+import { Datum, type Manad } from './schema.ts';
 
 const DYGN = 86_400_000;
 
@@ -24,6 +24,30 @@ export const manaderIAr = (ar: number): Manad[] => manaderMellan(`${ar}-01`, `${
 
 export const sistaDagen = (manad: Manad): Datum =>
   datumFranDagnummer(dagnummer(`${manadPlus(manad, 1)}-01`) - 1);
+
+const MANADSNAMN = 'jan|feb|mar|apr|maj|jun|jul|aug|sep|okt|nov|dec';
+/** As written on Swedish bills, with the day before the month. */
+const DATUM = new RegExp(
+  `(?<![\\d.,-])(?:(\\d{4})([-/.])(\\d{1,2})\\2(\\d{1,2})|((?:19|20)\\d{2})(\\d{2})(\\d{2})|(\\d{1,2})([-/.])(\\d{1,2})\\9(\\d{4})|(\\d{1,2})\\s(${MANADSNAMN})[a-z]*\\.?\\s(\\d{4}))(?!\\d)`,
+  'gi',
+);
+
+/** The dates in a text, with where they are written. */
+export function hittaDatum(text: string): { datum: Datum; start: number; slut: number }[] {
+  return [...text.matchAll(DATUM)].flatMap((t) => {
+    const manadsnummer = t[13] && MANADSNAMN.split('|').indexOf(t[13].toLowerCase()) + 1;
+    const [ar, manad, dag] = [t[1] ?? t[5] ?? t[11] ?? t[14], t[3] ?? t[6] ?? t[10] ?? manadsnummer, t[4] ?? t[7] ?? t[8] ?? t[12]];
+    const datum = Datum.safeParse(`${ar}-${String(manad).padStart(2, '0')}-${dag!.padStart(2, '0')}`);
+    return datum.success ? [{ datum: datum.data, start: t.index, slut: t.index + t[0].length }] : [];
+  });
+}
+
+/** Null when the text is anything but one date. */
+export function tolkaDatum(text: string): Datum | null {
+  const trimmad = text.trim();
+  const [traff] = hittaDatum(trimmad);
+  return traff && traff.start === 0 && traff.slut === trimmad.length ? traff.datum : null;
+}
 
 /** Today in the user's own time zone. */
 export function lokaltDatum(nu: Date): Datum {
