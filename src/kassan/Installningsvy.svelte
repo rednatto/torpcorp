@@ -25,7 +25,12 @@
     datum = i.ingaendeSaldo.datum;
     saldo = formateraOre(i.ingaendeSaldo.belopp, { alltidOre: true });
   }
-  $effect.pre(() => untrack(las));
+  /** An import can replace the settings while they are shown. */
+  const sparade = $derived(kassa.data.installningar);
+  $effect.pre(() => {
+    void sparade;
+    untrack(las);
+  });
 
   const lank = $derived(
     kvittolank(new URL('../kvitto/', location.href.split('#')[0]).href, kassa.data.installningar.medlemmar.map((m) => m.namn)),

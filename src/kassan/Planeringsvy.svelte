@@ -30,7 +30,11 @@
     medlemmar = Object.fromEntries(inst.medlemmar.map((m) => [m.id, text(manadsbelopp(inst.plan.filter((p) => p.medlem === m.id), from))]));
     bruk = Object.fromEntries(inst.familjer.map((f) => [f.id, text(manadsbelopp(inst.bruksavgifter.filter((b) => b.familj === f.id), from))]));
   }
-  $effect.pre(() => untrack(aterstall));
+  // An import can replace the plan while it is shown.
+  $effect.pre(() => {
+    void inst;
+    untrack(aterstall);
+  });
 
   const las = (falt: Record<string, string>) =>
     Object.fromEntries(Object.entries(falt).map(([id, v]) => [id, v.trim() ? tolkaBelopp(v) : 0]));
