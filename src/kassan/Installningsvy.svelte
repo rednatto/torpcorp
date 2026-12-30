@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import { tolkaBelopp } from '../core/belopp.ts';
   import { formateraOre } from '../core/format.ts';
+  import { kvittolank } from '../core/kvittolank.ts';
   import { beskrivFel } from '../core/mapp.ts';
   import { Installningar, type Post } from '../core/schema.ts';
   import { ledigtId, slug } from '../core/id.ts';
@@ -25,6 +26,19 @@
     saldo = formateraOre(i.ingaendeSaldo.belopp, { alltidOre: true });
   }
   $effect.pre(() => untrack(las));
+
+  const lank = $derived(
+    kvittolank(new URL('../kvitto/', location.href.split('#')[0]).href, kassa.data.installningar.medlemmar.map((m) => m.namn)),
+  );
+  let lankstatus = $state('');
+  async function kopieraLank() {
+    try {
+      await navigator.clipboard.writeText(lank);
+      lankstatus = 'Länken är kopierad.';
+    } catch {
+      lankstatus = 'Webbläsaren tillät inte kopiering. Markera länken och kopiera den.';
+    }
+  }
 
   /** Ids that posts or the plan point at. Those rows cannot be removed. */
   const anvanda = $derived.by(() => {
@@ -114,6 +128,19 @@
     <p class="svag">Skriv namnen så som medlemmarna skriver dem i Kvitto, så känns de igen. En ny familj går att välja när den har sparats.</p>
   </fieldset>
 
+  {#if kassa.data.installningar.medlemmar.length}
+    <fieldset>
+      <legend>Länk till Kvitto</legend>
+      <p>Skicka länken till medlemmarna, så kan de välja sitt namn i en lista. Skicka den igen när medlemmarna har ändrats.</p>
+      <div class="rad">
+        <input class="lankfalt" readonly aria-label="Länk till Kvitto" value={lank} onfocus={(e) => e.currentTarget.select()} />
+        <button onclick={kopieraLank}>Kopiera länken</button>
+      </div>
+      <p class="svag" role="status">{lankstatus}</p>
+      <p class="svag">Namnen står i länken, så den som får den kan läsa dem. De skickas inte till webbplatsen. Bara sparade medlemmar är med.</p>
+    </fieldset>
+  {/if}
+
   <fieldset>
     <legend>Kategorier</legend>
     {#each kategorier as k, i (k)}
@@ -143,6 +170,7 @@
 
 <style>
   .vy { max-width: 44rem; }
+  .lankfalt { flex: 1 1 16rem; }
   .andel { width: 5rem; }
   fieldset .rad { margin-bottom: .5rem; }
   .meddelande { white-space: pre-line; }

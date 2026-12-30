@@ -31,6 +31,11 @@ The member enters who paid, amount, date, what it was for, and optionally where 
 category, and attaches a photo or PDF. The page never uploads anything. It produces the original file plus a `.txt` file with a readable
 summary and the same data as JSON.
 
+The payer is picked from a list of names or written by hand. The names come with a link that Kassan
+makes under Inställningar, `…/kvitto/#namn=Asta,Birk`. Browsers do not send the part after `#` to
+the host. The page remembers the names in `localStorage`, so the plain address works after the
+first visit. Without names there is only the text field. Nothing else is stored.
+
 - **Phone:** the system share sheet (`navigator.share`) hands the files to the mail app. Zip is not
   on MDN's list of commonly shareable types, while PDF, images and text are, so files are shared
   unzipped.

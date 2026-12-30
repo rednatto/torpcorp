@@ -1,5 +1,6 @@
 <script lang="ts">
   import { lokaltDatum } from '../core/datum.ts';
+  import { namnUrLank } from '../core/kvittolank.ts';
   import { sha256 } from '../core/mapp.ts';
   import { STANDARDKATEGORIER } from '../core/standardkategorier.ts';
   import { packa, type Filer } from '../core/zip.ts';
@@ -8,6 +9,29 @@
   const tomt = (betaldAv = ''): Kvittoformular => ({ betaldAv, belopp: '', datum: lokaltDatum(new Date()), kategori: '', leverantor: '', notering: '' });
 
   let f = $state(tomt());
+  /** The choice for a name that is not in the list. */
+  const ANNAT = '?';
+  let namn = $state.raw<string[]>([]);
+  let annat = $state(false);
+
+  /** The names come with the link and are remembered, so the plain address works after the first visit. */
+  function lasNamn() {
+    const nya = namnUrLank(location.hash);
+    try {
+      if (nya) localStorage.setItem('namn', JSON.stringify(nya));
+      const sparade: unknown = JSON.parse(localStorage.getItem('namn') ?? '[]');
+      namn = nya ?? (Array.isArray(sparade) ? sparade.filter((n) => typeof n === 'string') : []);
+    } catch {
+      namn = nya ?? [];
+    }
+    annat = f.betaldAv !== '' && !namn.includes(f.betaldAv);
+  }
+  lasNamn();
+
+  function valjNamn(val: string) {
+    annat = val === ANNAT;
+    f.betaldAv = annat ? '' : val;
+  }
   let bilagor = $state.raw<Bilaga[]>([]);
   let laser = $state(false);
   let fel = $state('');
@@ -75,9 +99,11 @@
   }
 </script>
 
+<svelte:window onhashchange={lasNamn} />
+
 <main>
   <h1>Kvitto till torpkassan</h1>
-  <p class="svag">Fyll i, bifoga kvittot och skicka det med din egen mejl. Sidan sparar och laddar inte upp något.</p>
+  <p class="svag">Fyll i, bifoga kvittot och skicka det med din egen mejl. Sidan laddar inte upp något{namn.length ? ', och sparar bara listan med namn i den här webbläsaren' : ' och sparar inget'}.</p>
 
   <form class="stapel" onsubmit={(e) => { e.preventDefault(); if (mobil) dela(); else laddaNer(); }}>
     <label>Foto eller PDF
@@ -90,7 +116,18 @@
         {/each}
       </ul>
     {/if}
-    <label>Vem har betalat? <input required autocomplete="name" bind:value={f.betaldAv} /></label>
+    {#if namn.length}
+      <label>Vem har betalat?
+        <select required bind:value={() => (annat ? ANNAT : f.betaldAv), valjNamn}>
+          <option value="" disabled>Välj</option>
+          {#each namn as n (n)}<option value={n}>{n}</option>{/each}
+          <option value={ANNAT}>Någon annan …</option>
+        </select>
+      </label>
+    {/if}
+    {#if annat || !namn.length}
+      <label>{namn.length ? 'Namn' : 'Vem har betalat?'} <input required autocomplete="name" bind:value={f.betaldAv} /></label>
+    {/if}
     <label>Belopp med moms, kr <input required inputmode="decimal" autocomplete="off" bind:value={f.belopp} /></label>
     <label>Datum <input type="date" required bind:value={f.datum} /></label>
     <label>Kategori
