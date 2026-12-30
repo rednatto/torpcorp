@@ -26,7 +26,8 @@ alltid göras om.
 
 - Kassans saldo = ingående saldo + inbetalningar + intäkter − kostnader betalda av kassan. Hela
   beloppet räknas på betalningsdagen (\`datum\`).
-- Löpande kostnader sprids jämnt per dag över sin \`period\`, första och sista dagen inräknade.
+- Löpande kostnader sprids lika över månaderna i sin \`period\`. En månad som bara delvis ingår räknas
+  efter sin andel av dagarna, första och sista dagen inräknade.
 - När ett belopp delas avrundas delarna nedåt till hela ören. Överblivna ören går till de delar som
   avrundades mest, och vid lika till den som står först.
 - Täckning = medlemmarnas månadsbelopp under året ÷ löpande kostnader som faller på alla.

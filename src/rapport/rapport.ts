@@ -217,7 +217,7 @@ function kostnader(s: Sammanhang): Html {
   const berorda = laggIhop(r.lopande.total, r.engang).rader.map((x) => s.post(x.post) as Kostnad);
   return html`
 <h2>Kostnader</h2>
-<p>Kostnaderna är utspridda per dag över den period de gäller. Det som betalades under året finns på sidan <a href="#kassan">Kassan</a>.</p>
+<p>Kostnaderna är utspridda lika över de månader de gäller. Det som betalades under året finns på sidan <a href="#kassan">Kassan</a>.</p>
 <h3>Per kategori</h3>
 ${tabell(
   ['Kategori', 'Löpande', 'Engång'],

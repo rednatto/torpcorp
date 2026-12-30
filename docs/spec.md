@@ -307,7 +307,8 @@ type Intakt = {
 
 - **Splitting:** largest remainder, ties broken by list order. Used for families, usage, moms and
   periods alike.
-- **Periods:** a cost is spread evenly per day over its inclusive period, then summed per month.
+- **Periods:** a cost is spread evenly over the months of its inclusive period. A month that is only
+  partly covered counts by its share of days.
 - **Two views of a year:** the guideline and family balance use the spread amounts. The pot's
   balance and the tax page use the full amount on the date paid.
 - **Plan:** for each member and month, the latest row with `from` at or before that month applies.

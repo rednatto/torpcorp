@@ -10,23 +10,25 @@ const summa = (tal: number[]) => tal.reduce((a, b) => a + b, 0);
 const procent = (kvot: number | null) => Math.round(kvot! * 100);
 
 describe('periodisera', () => {
-  test('a period across New Year is split by days', () => {
-    const perManad = periodisera(kr(62), { from: '2026-12-01', tom: '2027-01-31' });
-    expect([...perManad]).toEqual([
-      ['2026-12', kr(31)],
-      ['2027-01', kr(31)],
+  test('whole months get the same amount, whatever their length', () => {
+    expect([...periodisera(kr(1200), { from: '2027-11-01', tom: '2028-10-31' }).values()]).toEqual(Array(12).fill(kr(100)));
+  });
+
+  test('a month that is partly covered counts by its share of days', () => {
+    expect([...periodisera(kr(300), { from: '2026-04-16', tom: '2026-06-15' })]).toEqual([
+      ['2026-04', kr(75)],
+      ['2026-05', kr(150)],
+      ['2026-06', kr(75)],
     ]);
+    expect([...periodisera(kr(150), { from: '2028-02-01', tom: '2028-03-31' }).values()]).toEqual([kr(75), kr(75)]);
   });
 
-  test('February has 29 days in a leap year', () => {
-    const perManad = periodisera(kr(366), { from: '2028-01-01', tom: '2028-12-31' });
-    expect(perManad.get('2028-02')).toBe(kr(29));
-    expect(perManad.size).toBe(12);
+  test('a period within one month stays there', () => {
+    expect([...periodisera(101, { from: '2026-02-03', tom: '2026-02-04' })]).toEqual([['2026-02', 101]]);
   });
 
-  test('leftover öre go to the first days, and none are lost', () => {
-    const perManad = periodisera(100, { from: '2026-01-30', tom: '2026-02-01' });
-    expect([...perManad.values()]).toEqual([67, 33]);
+  test('leftover öre go to the first months, and none are lost', () => {
+    expect([...periodisera(100, { from: '2026-01-01', tom: '2026-03-31' }).values()]).toEqual([34, 33, 33]);
     for (const belopp of [1, 99, 100_001, -12_345]) {
       expect(summa([...periodisera(belopp, { from: '2025-11-13', tom: '2027-02-03' }).values()])).toBe(belopp);
     }
